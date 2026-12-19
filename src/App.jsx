@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import JoinPage from './src/pages/JoinPage';
-import TvPage from './src/pages/TvPage';
-import HostPage from './src/pages/HostPage';
+import JoinPage from "./pages/JoinPage";
+import TvPage from "./pages/TvPage";
+import HostPage from "./pages/HostPage";
 
 export default function App() {
   return (
