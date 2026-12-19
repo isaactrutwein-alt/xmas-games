@@ -9,7 +9,7 @@ function compressSelfie(file) {
     reader.onload = () => {
       img.src = reader.result;
     };
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error('read_failed'));
 
     img.onload = () => {
       const size = 250;
@@ -25,7 +25,7 @@ function compressSelfie(file) {
       ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
       resolve(canvas.toDataURL('image/jpeg', 0.7));
     };
-    img.onerror = reject;
+    img.onerror = () => reject(new Error('decode_failed'));
 
     reader.readAsDataURL(file);
   });
@@ -34,6 +34,7 @@ function compressSelfie(file) {
 export default function JoinPage() {
   const [name, setName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [processingPhoto, setProcessingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [joined, setJoined] = useState(false);
   const [error, setError] = useState('');
@@ -41,49 +42,68 @@ export default function JoinPage() {
   async function handleFileChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError('');
+    setProcessingPhoto(true);
     try {
       const compressed = await compressSelfie(file);
       setAvatarUrl(compressed);
     } catch {
+      setAvatarUrl('');
       setError('Could not process that photo. Try taking it again.');
+    } finally {
+      setProcessingPhoto(false);
     }
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (!name.trim()) {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
       setError('Please enter your name.');
       return;
     }
 
     setSubmitting(true);
-    const { error: insertError } = await supabase.from('players').insert({
-      name: name.trim(),
-      avatar_url: avatarUrl || null,
-      score: 0,
-    });
-    setSubmitting(false);
+    try {
+      const { error: insertError } = await supabase.from('players').insert({
+        name: trimmedName,
+        avatar_url: avatarUrl || null,
+        score: 0,
+      });
 
-    if (insertError) {
-      setError(insertError.message);
-      return;
+      if (insertError) {
+        setError(insertError.message);
+        return;
+      }
+      setJoined(true);
+    } finally {
+      setSubmitting(false);
     }
-    setJoined(true);
+  }
+
+  function resetForm() {
+    setName('');
+    setAvatarUrl('');
+    setError('');
+    setJoined(false);
   }
 
   if (joined) {
     return (
       <main style={{ padding: 24, textAlign: 'center', fontFamily: 'sans-serif' }}>
-        <h1>You&apos;re in, {name}!</h1>
+        <h1>You&apos;re in, {name.trim()}!</h1>
         <p>Look up at the TV—your name and selfie are on the board.</p>
+        <button type="button" onClick={resetForm} style={{ padding: '10px 16px', marginTop: 12 }}>
+          Register Another Player
+        </button>
       </main>
     );
   }
 
   return (
     <main style={{ padding: 24, maxWidth: 420, margin: '0 auto', fontFamily: 'sans-serif' }}>
-      <h1>Join the Christmas Games</h1>
+      <h1>Join the Trutwein Olympics</h1>
       <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
         <label style={{ display: 'grid', gap: 6 }}>
           <span>Your Name</span>
@@ -107,6 +127,8 @@ export default function JoinPage() {
           />
         </label>
 
+        {processingPhoto && <p style={{ margin: 0 }}>Processing photo...</p>}
+
         {avatarUrl && (
           <img
             src={avatarUrl}
@@ -115,9 +137,13 @@ export default function JoinPage() {
           />
         )}
 
-        {error && <p style={{ color: 'crimson' }}>{error}</p>}
+        {error && <p style={{ color: 'crimson', margin: 0 }}>{error}</p>}
 
-        <button type="submit" disabled={submitting} style={{ padding: 14, fontSize: 16 }}>
+        <button
+          type="submit"
+          disabled={submitting || processingPhoto}
+          style={{ padding: 14, fontSize: 16 }}
+        >
           {submitting ? 'Joining...' : 'Join Game'}
         </button>
       </form>
