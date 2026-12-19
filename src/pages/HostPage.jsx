@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../../supabase';
+import { supabase } from '../supabase';
 
 export default function HostPage() {
   const [players, setPlayers] = useState([]);

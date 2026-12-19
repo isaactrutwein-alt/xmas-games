@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { supabase } from '../../supabase';
+import { supabase } from '../supabase';
 
 export default function TvPage() {
   const [players, setPlayers] = useState([]);
